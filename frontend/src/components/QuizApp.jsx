@@ -12,13 +12,25 @@ const API = `${BACKEND_URL}/api`;
 
 const QuizApp = () => {
   const [gameState, setGameState] = useState('home'); // 'home', 'playing', 'result', 'review'
+  const [categories, setCategories] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState({}); // Changed to object with question index as key
   const [skippedQuestions, setSkippedQuestions] = useState(new Set());
   const [score, setScore] = useState(0);
-  const [totalTimeLeft, setTotalTimeLeft] = useState(quizConfig.totalTimeMinutes * 60); // Total time in seconds
+  const [totalTimeLeft, setTotalTimeLeft] = useState(45 * 60); // 45 minutes in seconds
   const [showQuestionList, setShowQuestionList] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [playerName, setPlayerName] = useState('');
+  const { toast } = useToast();
+
+  const quizConfig = {
+    questionsPerGame: 50,
+    marksPerQuestion: 2,
+    wrongAnswerPenalty: 0.4,
+    totalTimeMinutes: 45
+  };
 
   // Total timer effect
   useEffect(() => {
