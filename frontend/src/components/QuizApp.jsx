@@ -198,7 +198,10 @@ const QuizApp = () => {
 
   if (gameState === 'playing') {
     const question = questions[currentQuestion];
-    const progressPercentage = ((currentQuestion + 1) / questions.length) * 100;
+    const answeredCount = Object.keys(answers).length;
+    const skippedCount = skippedQuestions.size;
+    const progressPercentage = ((answeredCount + skippedCount) / questions.length) * 100;
+    const currentAnswer = answers[currentQuestion];
     
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
@@ -210,8 +213,8 @@ const QuizApp = () => {
             </Badge>
             <div className="flex items-center space-x-2 bg-white px-3 py-1 rounded-full">
               <Clock className="w-4 h-4 text-blue-500" />
-              <span className={`font-bold ${timeLeft <= 10 ? 'text-red-500' : 'text-blue-500'}`}>
-                {timeLeft}s
+              <span className={`font-bold ${totalTimeLeft <= 300 ? 'text-red-500' : 'text-blue-500'}`}>
+                {formatTime(totalTimeLeft)}
               </span>
             </div>
             <Badge className="bg-green-500">
@@ -220,46 +223,235 @@ const QuizApp = () => {
           </div>
           
           {/* Progress */}
-          <Progress value={progressPercentage} className="mb-6" />
+          <div className="mb-4">
+            <div className="flex justify-between text-sm text-gray-600 mb-2">
+              <span>Progress: {answeredCount + skippedCount}/{questions.length}</span>
+              <button 
+                onClick={() => setShowQuestionList(!showQuestionList)}
+                className="text-blue-500 font-medium"
+              >
+                <List className="w-4 h-4 inline mr-1" />
+                Questions
+              </button>
+            </div>
+            <Progress value={progressPercentage} className="mb-2" />
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Answered: {answeredCount}</span>
+              <span>Skipped: {skippedCount}</span>
+            </div>
+          </div>
+          
+          {/* Question List Modal */}
+          {showQuestionList && (
+            <Card className="mb-4 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg">Questions Overview</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-5 gap-2 max-h-40 overflow-y-auto">
+                  {questions.map((_, index) => {
+                    const status = getQuestionStatus(index);
+                    let buttonStyle = 'bg-gray-200 text-gray-600';
+                    
+                    if (status === 'answered') buttonStyle = 'bg-green-500 text-white';
+                    else if (status === 'skipped') buttonStyle = 'bg-yellow-500 text-white';
+                    else if (index === currentQuestion) buttonStyle = 'bg-blue-500 text-white';
+                    
+                    return (
+                      <button
+                        key={index}
+                        onClick={() => goToQuestion(index)}
+                        className={`p-2 rounded font-medium text-sm ${buttonStyle}`}
+                      >
+                        {index + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+                <Button
+                  onClick={() => setShowQuestionList(false)}
+                  className="w-full mt-3"
+                  variant="outline"
+                >
+                  Close
+                </Button>
+              </CardContent>
+            </Card>
+          )}
           
           {/* Question Card */}
-          <Card className="shadow-lg">
+          <Card className="shadow-lg mb-4">
             <CardHeader>
-              <Badge variant="outline" className="w-fit mb-2">
-                {question.category}
-              </Badge>
+              <div className="flex justify-between items-center mb-2">
+                <Badge variant="outline" className="w-fit">
+                  {question.category}
+                </Badge>
+                {currentAnswer && (
+                  <Badge className="bg-green-500">
+                    ✓ Answered
+                  </Badge>
+                )}
+              </div>
               <CardTitle className="text-lg leading-tight">
                 {question.question}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {question.options.map((option, index) => (
-                <Button
-                  key={index}
-                  onClick={() => handleAnswerSelect(index)}
-                  disabled={selectedAnswer !== null}
-                  className={`w-full p-4 h-auto text-left justify-start border-2 transition-all ${getOptionStyle(index)}`}
-                  variant="outline"
-                >
-                  <span className="font-medium mr-3">
-                    {String.fromCharCode(65 + index)}.
-                  </span>
-                  {option}
-                  {showExplanation && index === question.correctAnswer && (
-                    <CheckCircle className="w-5 h-5 ml-auto text-white" />
-                  )}
-                  {showExplanation && selectedAnswer === index && selectedAnswer !== question.correctAnswer && (
-                    <XCircle className="w-5 h-5 ml-auto text-white" />
-                  )}
-                </Button>
-              ))}
+              {question.options.map((option, index) => {
+                let buttonStyle = 'bg-white border-gray-200 hover:border-blue-300';
+                
+                if (currentAnswer) {
+                  if (index === question.correctAnswer) {
+                    buttonStyle = 'bg-green-500 text-white border-green-500';
+                  } else if (currentAnswer.selectedAnswer === index) {
+                    buttonStyle = 'bg-red-500 text-white border-red-500';
+                  } else {
+                    buttonStyle = 'bg-gray-100 border-gray-200';
+                  }
+                } else if (currentAnswer && currentAnswer.selectedAnswer === index) {
+                  buttonStyle = 'bg-blue-500 text-white border-blue-500';
+                }
+                
+                return (
+                  <Button
+                    key={index}
+                    onClick={() => handleAnswerSelect(index)}
+                    disabled={currentAnswer !== undefined}
+                    className={`w-full p-4 h-auto text-left justify-start border-2 transition-all ${buttonStyle}`}
+                    variant="outline"
+                  >
+                    <span className="font-medium mr-3">
+                      {String.fromCharCode(65 + index)}.
+                    </span>
+                    {option}
+                    {currentAnswer && index === question.correctAnswer && (
+                      <CheckCircle className="w-5 h-5 ml-auto text-white" />
+                    )}
+                    {currentAnswer && currentAnswer.selectedAnswer === index && currentAnswer.selectedAnswer !== question.correctAnswer && (
+                      <XCircle className="w-5 h-5 ml-auto text-white" />
+                    )}
+                  </Button>
+                );
+              })}
               
-              {showExplanation && (
+              {currentAnswer && (
                 <div className="mt-4 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-500">
                   <p className="text-sm text-blue-800 font-medium">Explanation:</p>
                   <p className="text-sm text-blue-700 mt-1">{question.explanation}</p>
                 </div>
               )}
+            </CardContent>
+          </Card>
+          
+          {/* Navigation */}
+          <div className="flex space-x-2">
+            <Button
+              onClick={handlePrevious}
+              disabled={currentQuestion === 0}
+              variant="outline"
+              className="flex-1"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Previous
+            </Button>
+            
+            {!currentAnswer && (
+              <Button
+                onClick={handleSkipQuestion}
+                variant="outline"
+                className="flex-1"
+              >
+                <SkipForward className="w-4 h-4 mr-2" />
+                Skip
+              </Button>
+            )}
+            
+            <Button
+              onClick={handleNext}
+              disabled={currentQuestion === questions.length - 1}
+              variant="outline"
+              className="flex-1"
+            >
+              Next
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+          
+          {/* Finish Quiz Button */}
+          <Button
+            onClick={finishQuiz}
+            className="w-full mt-4 bg-green-500 hover:bg-green-600 text-white"
+          >
+            Finish Quiz
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'review') {
+    const unansweredQuestions = [];
+    for (let i = 0; i < questions.length; i++) {
+      if (!answers[i]) {
+        unansweredQuestions.push(i + 1);
+      }
+    }
+    
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div className="max-w-md mx-auto pt-8">
+          <Card className="text-center shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl font-bold text-gray-800">
+                Review Your Answers
+              </CardTitle>
+              <p className="text-gray-600">
+                Time Remaining: {formatTime(totalTimeLeft)}
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                <h3 className="font-semibold text-yellow-800 mb-2">
+                  Unanswered Questions: {unansweredQuestions.length}
+                </h3>
+                {unansweredQuestions.length > 0 && (
+                  <p className="text-sm text-yellow-700">
+                    Questions: {unansweredQuestions.join(', ')}
+                  </p>
+                )}
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <div className="text-2xl font-bold text-green-600">
+                    {Object.keys(answers).length}
+                  </div>
+                  <div className="text-sm text-green-600">Answered</div>
+                </div>
+                
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <div className="text-2xl font-bold text-blue-600">
+                    {score.toFixed(1)}
+                  </div>
+                  <div className="text-sm text-blue-600">Current Score</div>
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Button 
+                  onClick={() => setGameState('playing')}
+                  className="w-full bg-blue-500 hover:bg-blue-600 text-white"
+                >
+                  Continue Quiz
+                </Button>
+                <Button 
+                  onClick={finishQuiz}
+                  variant="outline"
+                  className="w-full"
+                >
+                  Submit Quiz
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
