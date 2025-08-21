@@ -1,0 +1,305 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Button } from './ui/button';
+import { Progress } from './ui/progress';
+import { Badge } from './ui/badge';
+import { CheckCircle, XCircle, Clock, Trophy, PlayCircle } from 'lucide-react';
+import { categories, generateRandomQuestions, quizConfig } from '../data/mock';
+
+const QuizApp = () => {
+  const [gameState, setGameState] = useState('home'); // 'home', 'playing', 'result'
+  const [questions, setQuestions] = useState([]);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [answers, setAnswers] = useState([]);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(quizConfig.timePerQuestion);
+  const [showExplanation, setShowExplanation] = useState(false);
+
+  // Timer effect
+  useEffect(() => {
+    let timer;
+    if (gameState === 'playing' && timeLeft > 0 && !showExplanation) {
+      timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+    } else if (timeLeft === 0 && !showExplanation) {
+      handleTimeUp();
+    }
+    return () => clearTimeout(timer);
+  }, [timeLeft, gameState, showExplanation]);
+
+  const startQuiz = () => {
+    const randomQuestions = generateRandomQuestions(quizConfig.questionsPerGame);
+    setQuestions(randomQuestions);
+    setCurrentQuestion(0);
+    setAnswers([]);
+    setScore(0);
+    setTimeLeft(quizConfig.timePerQuestion);
+    setGameState('playing');
+    setSelectedAnswer(null);
+    setShowExplanation(false);
+  };
+
+  const handleAnswerSelect = (answerIndex) => {
+    if (selectedAnswer !== null || showExplanation) return;
+    
+    setSelectedAnswer(answerIndex);
+    const question = questions[currentQuestion];
+    const isCorrect = answerIndex === question.correctAnswer;
+    
+    const newAnswer = {
+      questionId: question.id,
+      selectedAnswer: answerIndex,
+      correctAnswer: question.correctAnswer,
+      isCorrect,
+      timeUsed: quizConfig.timePerQuestion - timeLeft
+    };
+    
+    setAnswers([...answers, newAnswer]);
+    
+    // Update score
+    let newScore = score;
+    if (isCorrect) {
+      newScore += quizConfig.marksPerQuestion;
+    } else {
+      newScore -= quizConfig.wrongAnswerPenalty;
+    }
+    setScore(newScore);
+    
+    setShowExplanation(true);
+    
+    // Auto proceed after showing explanation
+    setTimeout(() => {
+      nextQuestion();
+    }, 3000);
+  };
+
+  const handleTimeUp = () => {
+    if (selectedAnswer === null) {
+      const question = questions[currentQuestion];
+      const newAnswer = {
+        questionId: question.id,
+        selectedAnswer: null,
+        correctAnswer: question.correctAnswer,
+        isCorrect: false,
+        timeUsed: quizConfig.timePerQuestion
+      };
+      
+      setAnswers([...answers, newAnswer]);
+      setScore(score - quizConfig.wrongAnswerPenalty);
+      setShowExplanation(true);
+      
+      setTimeout(() => {
+        nextQuestion();
+      }, 2000);
+    }
+  };
+
+  const nextQuestion = () => {
+    if (currentQuestion + 1 < questions.length) {
+      setCurrentQuestion(currentQuestion + 1);
+      setSelectedAnswer(null);
+      setTimeLeft(quizConfig.timePerQuestion);
+      setShowExplanation(false);
+    } else {
+      setGameState('result');
+    }
+  };
+
+  const getOptionStyle = (optionIndex) => {
+    if (!showExplanation) {
+      return selectedAnswer === optionIndex 
+        ? 'bg-blue-500 text-white border-blue-500' 
+        : 'bg-white border-gray-200 hover:border-blue-300';
+    }
+    
+    const question = questions[currentQuestion];
+    if (optionIndex === question.correctAnswer) {
+      return 'bg-green-500 text-white border-green-500';
+    }
+    if (selectedAnswer === optionIndex && selectedAnswer !== question.correctAnswer) {
+      return 'bg-red-500 text-white border-red-500';
+    }
+    return 'bg-gray-100 border-gray-200';
+  };
+
+  if (gameState === 'home') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div className="max-w-md mx-auto pt-8">
+          <Card className="text-center shadow-lg">
+            <CardHeader>
+              <div className="mx-auto mb-4 w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center">
+                <Trophy className="w-8 h-8 text-white" />
+              </div>
+              <CardTitle className="text-2xl font-bold text-gray-800">
+                Nepal PSC Quiz
+              </CardTitle>
+              <p className="text-gray-600 mt-2">
+                Test your knowledge for Nepal's Public Service Commission
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-blue-800 mb-2">Quiz Rules:</h3>
+                <ul className="text-sm text-blue-700 space-y-1">
+                  <li>• 50 questions from 10 categories</li>
+                  <li>• 2 marks per correct answer</li>
+                  <li>• 20% penalty for wrong answers</li>
+                  <li>• 60 seconds per question</li>
+                </ul>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-2 mt-4">
+                {categories.map((category) => (
+                  <Badge key={category.id} variant="outline" className="p-2 text-xs">
+                    {category.name}
+                  </Badge>
+                ))}
+              </div>
+              
+              <Button 
+                onClick={startQuiz}
+                className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 mt-6"
+                size="lg"
+              >
+                <PlayCircle className="w-5 h-5 mr-2" />
+                Start Quiz
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'playing') {
+    const question = questions[currentQuestion];
+    const progressPercentage = ((currentQuestion + 1) / questions.length) * 100;
+    
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div className="max-w-md mx-auto">
+          {/* Header */}
+          <div className="flex justify-between items-center mb-4">
+            <Badge variant="outline" className="bg-white">
+              Q {currentQuestion + 1}/{questions.length}
+            </Badge>
+            <div className="flex items-center space-x-2 bg-white px-3 py-1 rounded-full">
+              <Clock className="w-4 h-4 text-blue-500" />
+              <span className={`font-bold ${timeLeft <= 10 ? 'text-red-500' : 'text-blue-500'}`}>
+                {timeLeft}s
+              </span>
+            </div>
+            <Badge className="bg-green-500">
+              Score: {score.toFixed(1)}
+            </Badge>
+          </div>
+          
+          {/* Progress */}
+          <Progress value={progressPercentage} className="mb-6" />
+          
+          {/* Question Card */}
+          <Card className="shadow-lg">
+            <CardHeader>
+              <Badge variant="outline" className="w-fit mb-2">
+                {question.category}
+              </Badge>
+              <CardTitle className="text-lg leading-tight">
+                {question.question}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {question.options.map((option, index) => (
+                <Button
+                  key={index}
+                  onClick={() => handleAnswerSelect(index)}
+                  disabled={selectedAnswer !== null}
+                  className={`w-full p-4 h-auto text-left justify-start border-2 transition-all ${getOptionStyle(index)}`}
+                  variant="outline"
+                >
+                  <span className="font-medium mr-3">
+                    {String.fromCharCode(65 + index)}.
+                  </span>
+                  {option}
+                  {showExplanation && index === question.correctAnswer && (
+                    <CheckCircle className="w-5 h-5 ml-auto text-white" />
+                  )}
+                  {showExplanation && selectedAnswer === index && selectedAnswer !== question.correctAnswer && (
+                    <XCircle className="w-5 h-5 ml-auto text-white" />
+                  )}
+                </Button>
+              ))}
+              
+              {showExplanation && (
+                <div className="mt-4 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                  <p className="text-sm text-blue-800 font-medium">Explanation:</p>
+                  <p className="text-sm text-blue-700 mt-1">{question.explanation}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'result') {
+    const totalPossibleMarks = questions.length * quizConfig.marksPerQuestion;
+    const percentage = Math.max(0, (score / totalPossibleMarks) * 100);
+    const correctAnswers = answers.filter(a => a.isCorrect).length;
+    const wrongAnswers = answers.filter(a => !a.isCorrect).length;
+    
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div className="max-w-md mx-auto pt-8">
+          <Card className="text-center shadow-lg">
+            <CardHeader>
+              <div className="mx-auto mb-4 w-20 h-20 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
+                <Trophy className="w-10 h-10 text-white" />
+              </div>
+              <CardTitle className="text-2xl font-bold text-gray-800">
+                Quiz Completed!
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6 rounded-lg">
+                <div className="text-3xl font-bold">{score.toFixed(1)}</div>
+                <div className="text-blue-100">out of {totalPossibleMarks} marks</div>
+                <div className="text-lg mt-2">{percentage.toFixed(1)}% Score</div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <div className="flex items-center justify-center mb-2">
+                    <CheckCircle className="w-6 h-6 text-green-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-green-600">{correctAnswers}</div>
+                  <div className="text-sm text-green-600">Correct</div>
+                </div>
+                
+                <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+                  <div className="flex items-center justify-center mb-2">
+                    <XCircle className="w-6 h-6 text-red-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-red-600">{wrongAnswers}</div>
+                  <div className="text-sm text-red-600">Wrong</div>
+                </div>
+              </div>
+              
+              <Button 
+                onClick={() => setGameState('home')}
+                className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3"
+                size="lg"
+              >
+                <PlayCircle className="w-5 h-5 mr-2" />
+                Play Again
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+};
+
+export default QuizApp;
