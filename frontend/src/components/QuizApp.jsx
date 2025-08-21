@@ -511,11 +511,12 @@ const QuizApp = () => {
               Previous
             </Button>
             
-            {!currentAnswer && (
+            {!answers[currentQuestion] && (
               <Button
                 onClick={handleSkipQuestion}
                 variant="outline"
                 className="flex-1"
+                disabled={isLoading}
               >
                 <SkipForward className="w-4 h-4 mr-2" />
                 Skip
