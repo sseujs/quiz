@@ -168,7 +168,8 @@ const QuizApp = () => {
                   <li>• 50 questions from 10 categories</li>
                   <li>• 2 marks per correct answer</li>
                   <li>• 20% penalty for wrong answers</li>
-                  <li>• 60 seconds per question</li>
+                  <li>• 45 minutes total time</li>
+                  <li>• Skip questions and answer later</li>
                 </ul>
               </div>
               
