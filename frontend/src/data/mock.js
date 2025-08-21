@@ -207,5 +207,5 @@ export const quizConfig = {
   questionsPerGame: 50,
   marksPerQuestion: 2,
   wrongAnswerPenalty: 0.4, // 20% of 2 marks
-  timePerQuestion: 60 // seconds
+  totalTimeMinutes: 45 // 45 minutes total for all questions
 };
