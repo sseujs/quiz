@@ -32,6 +32,11 @@ const QuizApp = () => {
     totalTimeMinutes: 45
   };
 
+  // Fetch categories on component mount
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
   // Total timer effect
   useEffect(() => {
     let timer;
@@ -42,6 +47,20 @@ const QuizApp = () => {
     }
     return () => clearTimeout(timer);
   }, [totalTimeLeft, gameState]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await axios.get(`${API}/categories`);
+      setCategories(response.data.categories);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load categories",
+        variant: "destructive"
+      });
+    }
+  };
 
   const startQuiz = () => {
     const randomQuestions = generateRandomQuestions(quizConfig.questionsPerGame);
