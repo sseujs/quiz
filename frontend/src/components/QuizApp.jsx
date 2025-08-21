@@ -3,8 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
 import { Badge } from './ui/badge';
-import { CheckCircle, XCircle, Clock, Trophy, PlayCircle, SkipForward, ArrowLeft, ArrowRight, List } from 'lucide-react';
-import { categories, generateRandomQuestions, quizConfig } from '../data/mock';
+import { CheckCircle, XCircle, Clock, Trophy, PlayCircle, SkipForward, ArrowLeft, ArrowRight, List, Loader2 } from 'lucide-react';
+import { useToast } from '../hooks/use-toast';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const QuizApp = () => {
   const [gameState, setGameState] = useState('home'); // 'home', 'playing', 'result', 'review'
