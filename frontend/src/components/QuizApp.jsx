@@ -62,67 +62,119 @@ const QuizApp = () => {
     }
   };
 
-  const startQuiz = () => {
-    const randomQuestions = generateRandomQuestions(quizConfig.questionsPerGame);
-    setQuestions(randomQuestions);
-    setCurrentQuestion(0);
-    setAnswers({});
-    setSkippedQuestions(new Set());
-    setScore(0);
-    setTotalTimeLeft(quizConfig.totalTimeMinutes * 60);
-    setGameState('playing');
-    setShowQuestionList(false);
+  const startQuiz = async () => {
+    setIsLoading(true);
+    try {
+      const response = await axios.post(`${API}/quiz/start`, {
+        player_name: playerName || 'Anonymous'
+      });
+      
+      setSessionId(response.data.session_id);
+      setQuestions(response.data.questions);
+      setCurrentQuestion(0);
+      setAnswers({});
+      setSkippedQuestions(new Set());
+      setScore(0);
+      setTotalTimeLeft(response.data.total_time_minutes * 60);
+      setGameState('playing');
+      setShowQuestionList(false);
+      
+      toast({
+        title: "Quiz Started!",
+        description: `Good luck with your ${response.data.questions.length} questions!`
+      });
+    } catch (error) {
+      console.error('Error starting quiz:', error);
+      toast({
+        title: "Error",
+        description: "Failed to start quiz. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleAnswerSelect = (answerIndex) => {
-    const question = questions[currentQuestion];
-    const isCorrect = answerIndex === question.correctAnswer;
+  const handleAnswerSelect = async (answerIndex) => {
+    if (answers[currentQuestion] || !sessionId) return;
     
-    const newAnswers = {
-      ...answers,
-      [currentQuestion]: {
-        questionId: question.id,
-        selectedAnswer: answerIndex,
-        correctAnswer: question.correctAnswer,
-        isCorrect
-      }
-    };
-    
-    setAnswers(newAnswers);
-    
-    // Remove from skipped if it was skipped before
-    const newSkipped = new Set(skippedQuestions);
-    newSkipped.delete(currentQuestion);
-    setSkippedQuestions(newSkipped);
-    
-    // Update score
-    calculateScore(newAnswers);
+    setIsLoading(true);
+    try {
+      const response = await axios.post(`${API}/quiz/answer`, {
+        session_id: sessionId,
+        question_index: currentQuestion,
+        selected_answer: answerIndex
+      });
+      
+      const question = questions[currentQuestion];
+      const newAnswers = {
+        ...answers,
+        [currentQuestion]: {
+          questionId: question.id,
+          selectedAnswer: answerIndex,
+          correctAnswer: question.correct_answer,
+          isCorrect: response.data.correct,
+          explanation: response.data.explanation
+        }
+      };
+      
+      setAnswers(newAnswers);
+      setScore(response.data.current_score);
+      
+      // Remove from skipped if it was skipped before
+      const newSkipped = new Set(skippedQuestions);
+      newSkipped.delete(currentQuestion);
+      setSkippedQuestions(newSkipped);
+      
+      toast({
+        title: response.data.correct ? "Correct!" : "Wrong!",
+        description: response.data.correct ? `+${quizConfig.marksPerQuestion} marks` : `-${quizConfig.wrongAnswerPenalty} marks`
+      });
+    } catch (error) {
+      console.error('Error submitting answer:', error);
+      toast({
+        title: "Error",
+        description: "Failed to submit answer",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const calculateScore = (currentAnswers) => {
-    let newScore = 0;
-    Object.values(currentAnswers).forEach(answer => {
-      if (answer.isCorrect) {
-        newScore += quizConfig.marksPerQuestion;
+  const handleSkipQuestion = async () => {
+    if (!sessionId) return;
+    
+    try {
+      await axios.post(`${API}/quiz/skip`, {
+        session_id: sessionId,
+        question_index: currentQuestion
+      });
+      
+      const newSkipped = new Set(skippedQuestions);
+      newSkipped.add(currentQuestion);
+      setSkippedQuestions(newSkipped);
+      
+      // Find next unanswered question
+      const nextQuestion = findNextQuestion();
+      if (nextQuestion !== -1) {
+        setCurrentQuestion(nextQuestion);
       } else {
-        newScore -= quizConfig.wrongAnswerPenalty;
+        // All questions answered or skipped, go to review
+        setGameState('review');
       }
-    });
-    setScore(newScore);
-  };
-
-  const handleSkipQuestion = () => {
-    const newSkipped = new Set(skippedQuestions);
-    newSkipped.add(currentQuestion);
-    setSkippedQuestions(newSkipped);
-    
-    // Find next unanswered question
-    const nextQuestion = findNextQuestion();
-    if (nextQuestion !== -1) {
-      setCurrentQuestion(nextQuestion);
-    } else {
-      // All questions answered or skipped, go to review
-      setGameState('review');
+      
+      toast({
+        title: "Question Skipped",
+        description: "You can answer it later"
+      });
+    } catch (error) {
+      console.error('Error skipping question:', error);
+      toast({
+        title: "Error",
+        description: "Failed to skip question",
+        variant: "destructive"
+      });
     }
   };
 
