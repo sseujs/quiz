@@ -252,7 +252,16 @@ async def seed_sample_questions():
     ]
     
     # Insert questions and update category counts
-    await questions_collection.insert_many(sample_questions)
+    from models import Question
+    import uuid
+    
+    # Convert to Question objects to ensure proper UUID generation
+    question_objects = []
+    for q_data in sample_questions:
+        question = Question(**q_data)
+        question_objects.append(question.dict())
+    
+    await questions_collection.insert_many(question_objects)
     
     # Update category question counts
     for category_name in set(q["category"] for q in sample_questions):
