@@ -7,25 +7,25 @@ import { CheckCircle, XCircle, Clock, Trophy, PlayCircle, SkipForward, ArrowLeft
 import { categories, generateRandomQuestions, quizConfig } from '../data/mock';
 
 const QuizApp = () => {
-  const [gameState, setGameState] = useState('home'); // 'home', 'playing', 'result'
+  const [gameState, setGameState] = useState('home'); // 'home', 'playing', 'result', 'review'
   const [questions, setQuestions] = useState([]);
   const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState(null);
-  const [answers, setAnswers] = useState([]);
+  const [answers, setAnswers] = useState({}); // Changed to object with question index as key
+  const [skippedQuestions, setSkippedQuestions] = useState(new Set());
   const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(quizConfig.timePerQuestion);
-  const [showExplanation, setShowExplanation] = useState(false);
+  const [totalTimeLeft, setTotalTimeLeft] = useState(quizConfig.totalTimeMinutes * 60); // Total time in seconds
+  const [showQuestionList, setShowQuestionList] = useState(false);
 
-  // Timer effect
+  // Total timer effect
   useEffect(() => {
     let timer;
-    if (gameState === 'playing' && timeLeft > 0 && !showExplanation) {
-      timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-    } else if (timeLeft === 0 && !showExplanation) {
+    if (gameState === 'playing' && totalTimeLeft > 0) {
+      timer = setTimeout(() => setTotalTimeLeft(totalTimeLeft - 1), 1000);
+    } else if (totalTimeLeft === 0 && gameState === 'playing') {
       handleTimeUp();
     }
     return () => clearTimeout(timer);
-  }, [timeLeft, gameState, showExplanation]);
+  }, [totalTimeLeft, gameState]);
 
   const startQuiz = () => {
     const randomQuestions = generateRandomQuestions(quizConfig.questionsPerGame);
