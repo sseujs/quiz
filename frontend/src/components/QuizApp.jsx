@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
 import { Badge } from './ui/badge';
-import { CheckCircle, XCircle, Clock, Trophy, PlayCircle } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Trophy, PlayCircle, SkipForward, ArrowLeft, ArrowRight, List } from 'lucide-react';
 import { categories, generateRandomQuestions, quizConfig } from '../data/mock';
 
 const QuizApp = () => {
