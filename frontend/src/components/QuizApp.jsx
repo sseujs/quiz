@@ -460,10 +460,11 @@ const QuizApp = () => {
   }
 
   if (gameState === 'result') {
-    const totalPossibleMarks = questions.length * quizConfig.marksPerQuestion;
-    const percentage = Math.max(0, (score / totalPossibleMarks) * 100);
-    const correctAnswers = answers.filter(a => a.isCorrect).length;
-    const wrongAnswers = answers.filter(a => !a.isCorrect).length;
+    const totalPossibleMarks = Object.keys(answers).length * quizConfig.marksPerQuestion;
+    const percentage = totalPossibleMarks > 0 ? Math.max(0, (score / totalPossibleMarks) * 100) : 0;
+    const correctAnswers = Object.values(answers).filter(a => a.isCorrect).length;
+    const wrongAnswers = Object.values(answers).filter(a => !a.isCorrect).length;
+    const unansweredCount = questions.length - Object.keys(answers).length;
     
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
@@ -480,25 +481,33 @@ const QuizApp = () => {
             <CardContent className="space-y-6">
               <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6 rounded-lg">
                 <div className="text-3xl font-bold">{score.toFixed(1)}</div>
-                <div className="text-blue-100">out of {totalPossibleMarks} marks</div>
+                <div className="text-blue-100">out of {questions.length * quizConfig.marksPerQuestion} marks</div>
                 <div className="text-lg mt-2">{percentage.toFixed(1)}% Score</div>
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-green-50 p-3 rounded-lg border border-green-200">
                   <div className="flex items-center justify-center mb-2">
-                    <CheckCircle className="w-6 h-6 text-green-500" />
+                    <CheckCircle className="w-5 h-5 text-green-500" />
                   </div>
-                  <div className="text-2xl font-bold text-green-600">{correctAnswers}</div>
-                  <div className="text-sm text-green-600">Correct</div>
+                  <div className="text-lg font-bold text-green-600">{correctAnswers}</div>
+                  <div className="text-xs text-green-600">Correct</div>
                 </div>
                 
-                <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+                <div className="bg-red-50 p-3 rounded-lg border border-red-200">
                   <div className="flex items-center justify-center mb-2">
-                    <XCircle className="w-6 h-6 text-red-500" />
+                    <XCircle className="w-5 h-5 text-red-500" />
                   </div>
-                  <div className="text-2xl font-bold text-red-600">{wrongAnswers}</div>
-                  <div className="text-sm text-red-600">Wrong</div>
+                  <div className="text-lg font-bold text-red-600">{wrongAnswers}</div>
+                  <div className="text-xs text-red-600">Wrong</div>
+                </div>
+                
+                <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                  <div className="flex items-center justify-center mb-2">
+                    <SkipForward className="w-5 h-5 text-gray-500" />
+                  </div>
+                  <div className="text-lg font-bold text-gray-600">{unansweredCount}</div>
+                  <div className="text-xs text-gray-600">Skipped</div>
                 </div>
               </div>
               
