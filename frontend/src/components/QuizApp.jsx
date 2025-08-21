@@ -306,21 +306,41 @@ const QuizApp = () => {
                 </ul>
               </div>
               
+              <div className="mb-4">
+                <input
+                  type="text"
+                  placeholder="Enter your name (optional)"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              
               <div className="grid grid-cols-2 gap-2 mt-4">
                 {categories.map((category) => (
-                  <Badge key={category.id} variant="outline" className="p-2 text-xs">
-                    {category.name}
+                  <Badge key={category.id || category.name} variant="outline" className="p-2 text-xs">
+                    {category.icon} {category.name}
                   </Badge>
                 ))}
               </div>
               
               <Button 
                 onClick={startQuiz}
+                disabled={isLoading}
                 className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 mt-6"
                 size="lg"
               >
-                <PlayCircle className="w-5 h-5 mr-2" />
-                Start Quiz
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Starting Quiz...
+                  </>
+                ) : (
+                  <>
+                    <PlayCircle className="w-5 h-5 mr-2" />
+                    Start Quiz
+                  </>
+                )}
               </Button>
             </CardContent>
           </Card>
