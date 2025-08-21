@@ -266,10 +266,6 @@ const QuizApp = () => {
     }
   };
 
-  const finishQuiz = () => {
-    setGameState('result');
-  };
-
   const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
