@@ -31,95 +31,118 @@ const QuizApp = () => {
     const randomQuestions = generateRandomQuestions(quizConfig.questionsPerGame);
     setQuestions(randomQuestions);
     setCurrentQuestion(0);
-    setAnswers([]);
+    setAnswers({});
+    setSkippedQuestions(new Set());
     setScore(0);
-    setTimeLeft(quizConfig.timePerQuestion);
+    setTotalTimeLeft(quizConfig.totalTimeMinutes * 60);
     setGameState('playing');
-    setSelectedAnswer(null);
-    setShowExplanation(false);
+    setShowQuestionList(false);
   };
 
   const handleAnswerSelect = (answerIndex) => {
-    if (selectedAnswer !== null || showExplanation) return;
-    
-    setSelectedAnswer(answerIndex);
     const question = questions[currentQuestion];
     const isCorrect = answerIndex === question.correctAnswer;
     
-    const newAnswer = {
-      questionId: question.id,
-      selectedAnswer: answerIndex,
-      correctAnswer: question.correctAnswer,
-      isCorrect,
-      timeUsed: quizConfig.timePerQuestion - timeLeft
+    const newAnswers = {
+      ...answers,
+      [currentQuestion]: {
+        questionId: question.id,
+        selectedAnswer: answerIndex,
+        correctAnswer: question.correctAnswer,
+        isCorrect
+      }
     };
     
-    setAnswers([...answers, newAnswer]);
+    setAnswers(newAnswers);
+    
+    // Remove from skipped if it was skipped before
+    const newSkipped = new Set(skippedQuestions);
+    newSkipped.delete(currentQuestion);
+    setSkippedQuestions(newSkipped);
     
     // Update score
-    let newScore = score;
-    if (isCorrect) {
-      newScore += quizConfig.marksPerQuestion;
-    } else {
-      newScore -= quizConfig.wrongAnswerPenalty;
-    }
+    calculateScore(newAnswers);
+  };
+
+  const calculateScore = (currentAnswers) => {
+    let newScore = 0;
+    Object.values(currentAnswers).forEach(answer => {
+      if (answer.isCorrect) {
+        newScore += quizConfig.marksPerQuestion;
+      } else {
+        newScore -= quizConfig.wrongAnswerPenalty;
+      }
+    });
     setScore(newScore);
+  };
+
+  const handleSkipQuestion = () => {
+    const newSkipped = new Set(skippedQuestions);
+    newSkipped.add(currentQuestion);
+    setSkippedQuestions(newSkipped);
     
-    setShowExplanation(true);
+    // Find next unanswered question
+    const nextQuestion = findNextQuestion();
+    if (nextQuestion !== -1) {
+      setCurrentQuestion(nextQuestion);
+    } else {
+      // All questions answered or skipped, go to review
+      setGameState('review');
+    }
+  };
+
+  const findNextQuestion = () => {
+    for (let i = currentQuestion + 1; i < questions.length; i++) {
+      if (!answers[i] && !skippedQuestions.has(i)) {
+        return i;
+      }
+    }
     
-    // Auto proceed after showing explanation
-    setTimeout(() => {
-      nextQuestion();
-    }, 3000);
+    // If no unanswered questions ahead, find first unanswered from beginning
+    for (let i = 0; i < currentQuestion; i++) {
+      if (!answers[i] && !skippedQuestions.has(i)) {
+        return i;
+      }
+    }
+    
+    return -1; // All questions processed
   };
 
   const handleTimeUp = () => {
-    if (selectedAnswer === null) {
-      const question = questions[currentQuestion];
-      const newAnswer = {
-        questionId: question.id,
-        selectedAnswer: null,
-        correctAnswer: question.correctAnswer,
-        isCorrect: false,
-        timeUsed: quizConfig.timePerQuestion
-      };
-      
-      setAnswers([...answers, newAnswer]);
-      setScore(score - quizConfig.wrongAnswerPenalty);
-      setShowExplanation(true);
-      
-      setTimeout(() => {
-        nextQuestion();
-      }, 2000);
-    }
+    setGameState('result');
   };
 
-  const nextQuestion = () => {
-    if (currentQuestion + 1 < questions.length) {
+  const goToQuestion = (questionIndex) => {
+    setCurrentQuestion(questionIndex);
+    setShowQuestionList(false);
+  };
+
+  const handleNext = () => {
+    if (currentQuestion < questions.length - 1) {
       setCurrentQuestion(currentQuestion + 1);
-      setSelectedAnswer(null);
-      setTimeLeft(quizConfig.timePerQuestion);
-      setShowExplanation(false);
-    } else {
-      setGameState('result');
     }
   };
 
-  const getOptionStyle = (optionIndex) => {
-    if (!showExplanation) {
-      return selectedAnswer === optionIndex 
-        ? 'bg-blue-500 text-white border-blue-500' 
-        : 'bg-white border-gray-200 hover:border-blue-300';
+  const handlePrevious = () => {
+    if (currentQuestion > 0) {
+      setCurrentQuestion(currentQuestion - 1);
     }
-    
-    const question = questions[currentQuestion];
-    if (optionIndex === question.correctAnswer) {
-      return 'bg-green-500 text-white border-green-500';
-    }
-    if (selectedAnswer === optionIndex && selectedAnswer !== question.correctAnswer) {
-      return 'bg-red-500 text-white border-red-500';
-    }
-    return 'bg-gray-100 border-gray-200';
+  };
+
+  const finishQuiz = () => {
+    setGameState('result');
+  };
+
+  const formatTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  };
+
+  const getQuestionStatus = (index) => {
+    if (answers[index]) return 'answered';
+    if (skippedQuestions.has(index)) return 'skipped';
+    return 'unanswered';
   };
 
   if (gameState === 'home') {
