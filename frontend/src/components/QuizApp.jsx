@@ -537,9 +537,17 @@ const QuizApp = () => {
           {/* Finish Quiz Button */}
           <Button
             onClick={finishQuiz}
+            disabled={isLoading}
             className="w-full mt-4 bg-green-500 hover:bg-green-600 text-white"
           >
-            Finish Quiz
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              'Finish Quiz'
+            )}
           </Button>
         </div>
       </div>
