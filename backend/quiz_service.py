@@ -322,6 +322,14 @@ class QuizService:
         
         answers = await answers_collection.find({"session_id": session_id}).to_list(100)
         
+        # Convert ObjectIds to strings for JSON serialization
+        if session.get("_id"):
+            session["_id"] = str(session["_id"])
+        
+        for answer in answers:
+            if answer.get("_id"):
+                answer["_id"] = str(answer["_id"])
+        
         return {
             "session": session,
             "answers": answers
