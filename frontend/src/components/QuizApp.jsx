@@ -195,8 +195,58 @@ const QuizApp = () => {
     return -1; // All questions processed
   };
 
-  const handleTimeUp = () => {
-    setGameState('result');
+  const handleTimeUp = async () => {
+    if (!sessionId) return;
+    
+    try {
+      const response = await axios.post(`${API}/quiz/submit`, {
+        session_id: sessionId
+      });
+      
+      setGameState('result');
+      // Result data will be handled in the result view
+    } catch (error) {
+      console.error('Error submitting quiz on timeout:', error);
+      toast({
+        title: "Time Up!",
+        description: "Quiz has been automatically submitted",
+        variant: "destructive"
+      });
+      setGameState('result');
+    }
+  };
+
+  const finishQuiz = async () => {
+    if (!sessionId) {
+      setGameState('result');
+      return;
+    }
+    
+    setIsLoading(true);
+    try {
+      const response = await axios.post(`${API}/quiz/submit`, {
+        session_id: sessionId
+      });
+      
+      // Store final results for display
+      setScore(response.data.final_score);
+      setGameState('result');
+      
+      toast({
+        title: "Quiz Completed!",
+        description: `Your final score: ${response.data.final_score.toFixed(1)} marks`
+      });
+    } catch (error) {
+      console.error('Error submitting quiz:', error);
+      toast({
+        title: "Error",
+        description: "Failed to submit quiz",
+        variant: "destructive"
+      });
+      setGameState('result');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const goToQuestion = (questionIndex) => {
