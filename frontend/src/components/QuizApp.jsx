@@ -452,45 +452,48 @@ const QuizApp = () => {
             <CardContent className="space-y-3">
               {question.options.map((option, index) => {
                 let buttonStyle = 'bg-white border-gray-200 hover:border-blue-300';
+                const currentAnswer = answers[currentQuestion];
                 
                 if (currentAnswer) {
-                  if (index === question.correctAnswer) {
+                  if (index === currentAnswer.correctAnswer) {
                     buttonStyle = 'bg-green-500 text-white border-green-500';
                   } else if (currentAnswer.selectedAnswer === index) {
                     buttonStyle = 'bg-red-500 text-white border-red-500';
                   } else {
                     buttonStyle = 'bg-gray-100 border-gray-200';
                   }
-                } else if (currentAnswer && currentAnswer.selectedAnswer === index) {
-                  buttonStyle = 'bg-blue-500 text-white border-blue-500';
                 }
                 
                 return (
                   <Button
                     key={index}
                     onClick={() => handleAnswerSelect(index)}
-                    disabled={currentAnswer !== undefined}
+                    disabled={currentAnswer !== undefined || isLoading}
                     className={`w-full p-4 h-auto text-left justify-start border-2 transition-all ${buttonStyle}`}
                     variant="outline"
                   >
-                    <span className="font-medium mr-3">
-                      {String.fromCharCode(65 + index)}.
-                    </span>
+                    {isLoading && !currentAnswer ? (
+                      <Loader2 className="w-4 h-4 mr-3 animate-spin" />
+                    ) : (
+                      <span className="font-medium mr-3">
+                        {String.fromCharCode(65 + index)}.
+                      </span>
+                    )}
                     {option}
-                    {currentAnswer && index === question.correctAnswer && (
+                    {currentAnswer && index === currentAnswer.correctAnswer && (
                       <CheckCircle className="w-5 h-5 ml-auto text-white" />
                     )}
-                    {currentAnswer && currentAnswer.selectedAnswer === index && currentAnswer.selectedAnswer !== question.correctAnswer && (
+                    {currentAnswer && currentAnswer.selectedAnswer === index && currentAnswer.selectedAnswer !== currentAnswer.correctAnswer && (
                       <XCircle className="w-5 h-5 ml-auto text-white" />
                     )}
                   </Button>
                 );
               })}
               
-              {currentAnswer && (
+              {answers[currentQuestion] && answers[currentQuestion].explanation && (
                 <div className="mt-4 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-500">
                   <p className="text-sm text-blue-800 font-medium">Explanation:</p>
-                  <p className="text-sm text-blue-700 mt-1">{question.explanation}</p>
+                  <p className="text-sm text-blue-700 mt-1">{answers[currentQuestion].explanation}</p>
                 </div>
               )}
             </CardContent>
